@@ -1,5 +1,7 @@
 # Android Layout Inspector (OpenIDEA plugin)
 
+English · [简体中文](README.zh-CN.md)
+
 An [OpenIDEA](https://github.com/l0ng-ai/openidea) plugin that inspects Android **View hierarchies** on connected physical devices or emulators using Android Studio's **official Layout Inspector v2 agents** — real in-process `View` instances via JVMTI, not `uiautomator dump`.
 
 - **No Android Studio installation required**: reuses a local Android Studio when present, otherwise downloads only the needed official agent jars and device binaries from Google (HTTP Range partial ZIP extraction, pinned SHA-256 verified).
@@ -104,7 +106,7 @@ openidea-plugin pack .
 
 `.github/workflows/build.yml` runs on every push and PR: builds Java bridge, web and WASM on `ubuntu-24.04` without Android Studio, runs unit tests and `openidea-plugin check`, and uploads an unsigned package artifact.
 
-For tag releases (`git push origin v0.1.0`), the workflow also signs the package and attaches it to a GitHub Release. Add the repository secret `OPENIDEA_PLUGIN_KEY` containing the **base64-encoded contents** of your private Ed25519 key file (generated with `openidea-plugin keygen`, publisher `kt2960`):
+For tag releases (`git push origin v*`), the workflow also attaches an unsigned package, a signed package when `OPENIDEA_PLUGIN_KEY` is set, and bilingual (中文 / English) release notes to a GitHub Release. Add the repository secret `OPENIDEA_PLUGIN_KEY` containing the **base64-encoded contents** of your private Ed25519 key file (generated with `openidea-plugin keygen`, publisher `kt2960`):
 
 ```sh
 openidea-plugin keygen kt2960.key     # keep kt2960.key SECRET, never commit it
@@ -113,7 +115,7 @@ base64 -w0 kt2960.key                 # paste output into GitHub -> Settings -> 
 
 ### Listing in the official OpenIDEA marketplace
 
-After publishing a signed `.oiplugin` on a GitHub Release, open a pull request to [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins) adding `publishers/kt2960.toml` (publisher id `kt2960`, GitHub owner `KT2960`, public key) and `plugins/kt2960.layout-inspector.toml` (`repository`, `suggest = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]`, and a `[[versions]]` entry with the Release package URL and SHA-256).
+Marketplace listing PR: [l0ng-ai/openidea-plugins#1236](https://github.com/l0ng-ai/openidea-plugins/pull/1236) (adds `publishers/kt2960.toml` and `plugins/kt2960.layout-inspector.toml`). For subsequent versions, publish the signed `.oiplugin` on a GitHub Release and open a pull request to [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins) adding a `[[versions]]` entry (`version`, signed package URL, SHA-256) to `plugins/kt2960.layout-inspector.toml` while keeping earlier version tables for older IDEs.
 
 ## Architecture
 

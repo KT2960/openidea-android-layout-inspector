@@ -135,3 +135,37 @@ jobs:
           for f in dist/kt2960.layout-inspector-*.oiplugin dist/kt2960.layout-inspector-*.oiplugin.sha256; do
             gh release upload "$GITHUB_REF_NAME" "$f" --clobber
           done
+
+      - name: Ensure bilingual release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          base="dist/kt2960.layout-inspector-$version"
+          unsigned_sha="$(sha256sum "$base.oiplugin" | cut -d' ' -f1)"
+          if [ -f "$base-signed.oiplugin" ]; then
+            signed_sha="$(sha256sum "$base-signed.oiplugin" | cut -d' ' -f1)"
+          else
+            signed_sha="(not built: OPENIDEA_PLUGIN_KEY is not configured / 未构建：未配置 OPENIDEA_PLUGIN_KEY)"
+          fi
+          gh release view "$GITHUB_REF_NAME" --json body -q .body > "$RUNNER_TEMP/auto-notes.md"
+          if grep -q '<!-- bilingual-release-notes -->' "$RUNNER_TEMP/auto-notes.md"; then
+            echo "Bilingual notes already present; skipping."
+            exit 0
+          fi
+          esc() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
+          tag_esc="$(esc "$GITHUB_REF_NAME")"
+          ver_esc="$(esc "$version")"
+          usha_esc="$(esc "$unsigned_sha")"
+          ssha_esc="$(esc "$signed_sha")"
+          sed -e "s|__TAG__|$tag_esc|g" \
+              -e "s|__VERSION__|$ver_esc|g" \
+              -e "s|__UNSIGNED_SHA256__|$usha_esc|g" \
+              -e "s|__SIGNED_SHA256__|$ssha_esc|g" \
+              .github/release-notes.md > "$RUNNER_TEMP/rendered-notes.md"
+          {
+            cat "$RUNNER_TEMP/rendered-notes.md"
+            printf "\n---\n\n## What's Changed (auto-generated) / 更新日志（自动生成）\n\n"
+            cat "$RUNNER_TEMP/auto-notes.md"
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
