@@ -1,6 +1,6 @@
 id = "kt2960.layout-inspector"
 name = "Android Layout Inspector"
-version = "0.1.0"
+version = "0.1.1"
 description = "Inspect Android View hierarchies on connected devices using Android Studio's official Layout Inspector v2 agents."
 authors = ["KT2960"]
 homepage = "https://github.com/KT2960/openidea-android-layout-inspector"
