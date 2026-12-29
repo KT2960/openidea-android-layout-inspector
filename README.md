@@ -43,8 +43,16 @@ To approve Java once, run the palette command **Layout Inspector: Approve Java E
 
 ## Installation
 
-- **From GitHub Releases**: download `kt2960.layout-inspector-<version>.oiplugin` from this repository's Releases page (packages are signed with publisher `kt2960`), then in OpenIDEA open **Settings → Plugins → Install from Disk…** (or **Install Plugin from Package File…**) and pick the `.oiplugin` file.
-- **From Marketplace**: once listed in [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins), it appears under Settings → Plugins → Available.
+Each GitHub Release contains two package variants — pick the right one for your setup:
+
+| File | Signed? | When to use it |
+| --- | --- | --- |
+| `kt2960.layout-inspector-<version>.oiplugin` | Unsigned | **Install right now** via **Settings → Plugins → Install from Disk…** (works before the publisher is listed in the official registry; OpenIDEA shows an "unsigned" notice for you to review and confirm). |
+| `kt2960.layout-inspector-<version>-signed.oiplugin` | Signed (`kt2960`) | For submission to the official marketplace registry (`l0ng-ai/openidea-plugins`), or once publisher `kt2960` is in your configured marketplace index. |
+
+**Why signed packages are refused before registry listing**: OpenIDEA's host code treats a signature problem as worse than no signature ("A signature that doesn't hold is worse than none") — if a package has `SIGNATURE.json`, its `publisher` must exist in the marketplace index cached on your machine. While `kt2960` is not yet registered in [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins), installing a `kt2960`-signed package fails with `refusing kt2960.layout-inspector: unknown publisher "kt2960"`. Unsigned packages bypass signature verification and install from disk with the normal permission consent screen. Once this plugin is merged into the registry, `kt2960` becomes a known publisher and the signed package installs directly.
+
+- **From Marketplace**: once listed in [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins), install it directly from Settings → Plugins → Available (or point Settings → Plugins marketplace URL at a custom index that lists publisher `kt2960`).
 - **Development link**: `./openidea-plugin link .` then enable it in Settings → Plugins.
 
 Upgrade note: early development builds used the id `openidea.android-layout-inspector`. Release builds use **`kt2960.layout-inspector`**; uninstall any older `openidea.android-layout-inspector` copy before installing a release so only one Layout Inspector tool window is registered.

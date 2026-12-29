@@ -107,27 +107,31 @@ jobs:
           chmod +x openidea-plugin
           echo "$tool_dir" >> "$GITHUB_PATH"
 
-      - name: Build and pack with the publisher signing key
-        id: pack
+      - name: Build unsigned package and optional signed package
         env:
           OPENIDEA_PLUGIN_KEY: ${{ secrets.OPENIDEA_PLUGIN_KEY }}
         run: |
-          if [ -z "$OPENIDEA_PLUGIN_KEY" ]; then
-            echo "::notice::OPENIDEA_PLUGIN_KEY secret is not set; skipping signed release upload. Add it (base64 of the publisher private key file) for automatic signed releases."
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          bash build.sh
+          version="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' plugin.toml | head -n 1)"
+          pkg="kt2960.layout-inspector-$version.oiplugin"
+          base="dist/${pkg%.oiplugin}"
+          cp "$base.oiplugin" "$RUNNER_TEMP/unsigned.oiplugin"
+          if [ -n "$OPENIDEA_PLUGIN_KEY" ]; then
+            keyfile="$RUNNER_TEMP/publisher.key"
+            printf "%s" "$OPENIDEA_PLUGIN_KEY" | base64 --decode > "$keyfile"
+            openidea-plugin pack . --key "$keyfile" --publisher kt2960 --out "$base-signed.oiplugin"
+            openidea-plugin check "$base-signed.oiplugin"
+          else
+            echo "::notice::OPENIDEA_PLUGIN_KEY secret is not set; publishing only the unsigned package."
           fi
-          keyfile="$RUNNER_TEMP/publisher.key"
-          printf "%s" "$OPENIDEA_PLUGIN_KEY" | base64 --decode > "$keyfile"
-          bash build.sh --key "$keyfile" --publisher kt2960
-          pkg=$(ls dist/kt2960.layout-inspector-*.oiplugin | head -n 1)
-          (cd dist && sha256sum "$(basename "$pkg")" > "$(basename "$pkg").sha256")
-          echo "signed=true" >> "$GITHUB_OUTPUT"
+          cp "$RUNNER_TEMP/unsigned.oiplugin" "$base.oiplugin"
+          (cd dist && sha256sum "$pkg" > "$pkg.sha256" && if [ -f "${base##*/}-signed.oiplugin" ]; then sha256sum "${base##*/}-signed.oiplugin" > "${base##*/}-signed.oiplugin.sha256"; fi)
 
-      - name: Attach package to GitHub Release
-        if: steps.pack.outputs.signed == 'true'
+      - name: Attach packages to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" dist/kt2960.layout-inspector-*.oiplugin* --clobber
+          for f in dist/kt2960.layout-inspector-*.oiplugin dist/kt2960.layout-inspector-*.oiplugin.sha256; do
+            gh release upload "$GITHUB_REF_NAME" "$f" --clobber
+          done
