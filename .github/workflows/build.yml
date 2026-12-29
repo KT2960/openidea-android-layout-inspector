@@ -108,20 +108,26 @@ jobs:
           echo "$tool_dir" >> "$GITHUB_PATH"
 
       - name: Build and pack with the publisher signing key
+        id: pack
         env:
           OPENIDEA_PLUGIN_KEY: ${{ secrets.OPENIDEA_PLUGIN_KEY }}
         run: |
           if [ -z "$OPENIDEA_PLUGIN_KEY" ]; then
-            echo "Repository secret OPENIDEA_PLUGIN_KEY is required for tag releases (base64 of the publisher private key file)." >&2
-            exit 1
+            echo "::notice::OPENIDEA_PLUGIN_KEY secret is not set; skipping signed release upload. Add it (base64 of the publisher private key file) for automatic signed releases."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           keyfile="$RUNNER_TEMP/publisher.key"
           printf "%s" "$OPENIDEA_PLUGIN_KEY" | base64 --decode > "$keyfile"
           bash build.sh --key "$keyfile" --publisher kt2960
           pkg=$(ls dist/kt2960.layout-inspector-*.oiplugin | head -n 1)
           (cd dist && sha256sum "$(basename "$pkg")" > "$(basename "$pkg").sha256")
+          echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Attach package to GitHub Release
+        if: steps.pack.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/kt2960.layout-inspector-*.oiplugin* --generate-notes || gh release upload "$GITHUB_REF_NAME" dist/kt2960.layout-inspector-*.oiplugin* --clobber
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/kt2960.layout-inspector-*.oiplugin* --clobber
