@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.jar binary
+*.wasm binary
+*.png binary
+*.oiplugin binary

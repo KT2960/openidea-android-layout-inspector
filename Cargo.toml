@@ -1,0 +1,25 @@
+[package]
+name = "openidea-android-layout-inspector"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/KT2960/openidea-android-layout-inspector"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# OpenIDEA v0.1.63 SDK (plugin API 1.26). A component built for API 1.26 runs on
+# OpenIDEA 0.1.63 (API 1.26) and on newer 1.x IDEs via semver-compatible linking.
+openidea-plugin = { git = "https://github.com/l0ng-ai/openidea", tag = "v0.1.63" }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

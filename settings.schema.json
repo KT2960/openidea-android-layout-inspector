@@ -1,0 +1,16 @@
+{
+  "properties": {
+    "studioHome": {
+      "type": "string",
+      "title": "Android Studio installation directory (optional)",
+      "description": "Optional. Leave empty to use a locally detected Android Studio if present, or the plugin's own downloaded official agent runtime if Android Studio is not installed.",
+      "default": ""
+    },
+    "adbPath": {
+      "type": "string",
+      "title": "adb executable path",
+      "description": "Optional override for the adb binary (defaults to ANDROID_HOME/platform-tools/adb or PATH).",
+      "default": ""
+    }
+  }
+}

@@ -1,0 +1,10 @@
+/target
+/bridge/build
+/bridge/compile-runtime
+/web
+/web.sources
+/web-src/node_modules
+/dist
+*.key
+*.oiplugin
+.DS_Store

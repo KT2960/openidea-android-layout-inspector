@@ -1,0 +1,55 @@
+id = "kt2960.layout-inspector"
+name = "Android Layout Inspector"
+version = "0.1.0"
+description = "Inspect Android View hierarchies on connected devices using Android Studio's official Layout Inspector v2 agents."
+authors = ["KT2960"]
+homepage = "https://github.com/KT2960/openidea-android-layout-inspector"
+license = "Apache-2.0"
+categories = ["tools"]
+icon = "icon.svg"
+engines.openidea = "^1.26"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:layout-inspector", "on-view:layout-snapshot", "on-command:*"]
+
+[capabilities]
+required = ["process:java"]
+optional = ["project.read"]
+
+[[contributes.views]]
+id = "layout-inspector"
+title = "Layout Inspector"
+icon = "icon.svg"
+location = "bottom"
+web = "web/index.html"
+
+[[contributes.customEditors]]
+id = "layout-snapshot"
+title = "Layout Snapshot"
+patterns = ["*.oialayout"]
+layout = "tab"
+priority = "default"
+web = "web/snapshot.html"
+
+[[contributes.commands]]
+id = "open"
+title = "Layout Inspector: Open"
+category = "Layout Inspector"
+
+[[contributes.commands]]
+id = "capture"
+title = "Layout Inspector: Capture Snapshot"
+category = "Layout Inspector"
+
+[[contributes.commands]]
+id = "toggle-live"
+title = "Layout Inspector: Toggle Live Mode"
+category = "Layout Inspector"
+
+[[contributes.commands]]
+id = "approve-java"
+title = "Layout Inspector: Approve Java Executable"
+category = "Layout Inspector"
+
+[contributes.settings]
+title = "Layout Inspector"
+schema = "settings.schema.json"

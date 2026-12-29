@@ -1,0 +1,127 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: web-src/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Rust and the wasm32-wasip2 target
+        run: |
+          rustup default stable
+          rustup target add wasm32-wasip2
+
+      - name: Install official openidea-plugin CLI (v0.1.63, SHA-256 pinned)
+        run: |
+          tool_dir="$RUNNER_TEMP/openidea-tools"
+          mkdir -p "$tool_dir"
+          cd "$tool_dir"
+          curl --fail --silent --show-error --location --retry 3 -o openidea-plugin.gz \
+            https://github.com/l0ng-ai/openidea/releases/download/v0.1.63/openidea-plugin-linux-x86_64.gz
+          echo "f233800d86c15d880c111f4fc8b439993efdc8de7a8636891afcc91313b11f7f  openidea-plugin.gz" | sha256sum --check
+          gunzip openidea-plugin.gz
+          chmod +x openidea-plugin
+          echo "$tool_dir" >> "$GITHUB_PATH"
+
+      - name: Build, test, check and pack
+        run: bash build.sh
+
+      - name: Upload unsigned test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-inspector-plugin
+          path: dist/*.oiplugin
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: web-src/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Rust and the wasm32-wasip2 target
+        run: |
+          rustup default stable
+          rustup target add wasm32-wasip2
+
+      - name: Install official openidea-plugin CLI (v0.1.63, SHA-256 pinned)
+        run: |
+          tool_dir="$RUNNER_TEMP/openidea-tools"
+          mkdir -p "$tool_dir"
+          cd "$tool_dir"
+          curl --fail --silent --show-error --location --retry 3 -o openidea-plugin.gz \
+            https://github.com/l0ng-ai/openidea/releases/download/v0.1.63/openidea-plugin-linux-x86_64.gz
+          echo "f233800d86c15d880c111f4fc8b439993efdc8de7a8636891afcc91313b11f7f  openidea-plugin.gz" | sha256sum --check
+          gunzip openidea-plugin.gz
+          chmod +x openidea-plugin
+          echo "$tool_dir" >> "$GITHUB_PATH"
+
+      - name: Build and pack with the publisher signing key
+        env:
+          OPENIDEA_PLUGIN_KEY: ${{ secrets.OPENIDEA_PLUGIN_KEY }}
+        run: |
+          if [ -z "$OPENIDEA_PLUGIN_KEY" ]; then
+            echo "Repository secret OPENIDEA_PLUGIN_KEY is required for tag releases (base64 of the publisher private key file)." >&2
+            exit 1
+          fi
+          keyfile="$RUNNER_TEMP/publisher.key"
+          printf "%s" "$OPENIDEA_PLUGIN_KEY" | base64 --decode > "$keyfile"
+          bash build.sh --key "$keyfile" --publisher kt2960
+          pkg=$(ls dist/kt2960.layout-inspector-*.oiplugin | head -n 1)
+          (cd dist && sha256sum "$(basename "$pkg")" > "$(basename "$pkg").sha256")
+
+      - name: Attach package to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/kt2960.layout-inspector-*.oiplugin* --generate-notes || gh release upload "$GITHUB_REF_NAME" dist/kt2960.layout-inspector-*.oiplugin* --clobber
